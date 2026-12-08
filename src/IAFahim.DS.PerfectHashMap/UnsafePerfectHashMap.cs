@@ -26,10 +26,12 @@ namespace IAFahim.DS.PerfectHashMap
 
         public UnsafePerfectHashMap(NativeArray<TKey> keys, NativeArray<TValue> values, TValue nullValue, AllocatorManager.AllocatorHandle allocator)
         {
-            NativeHashSet<int> uniqueSet = new NativeHashSet<int>(keys.Length, Allocator.Temp);
-            AssertCollisionFree(keys, uniqueSet);
-
-            int size = FindSize(keys, uniqueSet);
+            int size;
+            using (var uniqueSet = new NativeHashSet<int>(keys.Length, Allocator.Temp))
+            {
+                AssertCollisionFree(keys, uniqueSet);
+                size = FindSize(keys, uniqueSet);
+            }
             int valueOffset;
             long totalSize = CalculateDataSize(size, out valueOffset);
 
