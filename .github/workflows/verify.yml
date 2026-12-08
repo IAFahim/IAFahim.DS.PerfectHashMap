@@ -1,0 +1,44 @@
+name: Verify .NET compatibility
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: .NET compatibility (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2025]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73
+        with:
+          dotnet-version: 10.0.x
+      - name: Build both netstandard2.1 projects with warnings as errors
+        run: dotnet build IAFahim.DS.PerfectHashMap.slnx -c Release -warnaserror --artifacts-path "${{ runner.temp }}/strict"
+      - name: Run public API tests on the compatibility build
+        if: ${{ !cancelled() }}
+        run: dotnet test tests/PerfectHashMap.Tests -c Release -warnaserror --artifacts-path "${{ runner.temp }}/tested" --logger "trx;LogFileName=api.trx" --results-directory "${{ runner.temp }}/results"
+      - name: Run public API tests with the debug assertions enabled
+        if: ${{ !cancelled() }}
+        run: dotnet test tests/PerfectHashMap.Tests -c Release -warnaserror -p:DefineConstants=UNITY_DOTS_DEBUG --artifacts-path "${{ runner.temp }}/checked" --logger "trx;LogFileName=checked.trx" --results-directory "${{ runner.temp }}/results"
+      - name: Require every test to run and pass
+        if: ${{ !cancelled() }}
+        shell: pwsh
+        run: |
+          foreach ($file in 'api.trx', 'checked.trx') {
+            [xml]$run = Get-Content -Raw (Join-Path $env:RUNNER_TEMP "results/$file") -ErrorAction Stop
+            $c = $run.TestRun.ResultSummary.Counters
+            if ([int]$c.total -lt 11 -or [int]$c.executed -ne [int]$c.total -or [int]$c.passed -ne [int]$c.total) {
+              throw "${file}: expected at least 11 completed cases and no skipped or failed tests; total=$($c.total), passed=$($c.passed)"
+            }
+          }

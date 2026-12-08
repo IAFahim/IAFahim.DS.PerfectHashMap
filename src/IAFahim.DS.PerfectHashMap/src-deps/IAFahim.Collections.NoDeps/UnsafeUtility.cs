@@ -53,6 +53,7 @@ namespace Unity.Collections.LowLevel.Unsafe
             return ref System.Runtime.CompilerServices.Unsafe.As<T, U>(ref source);
         }
 
+        [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential)]
         private struct AlignOfHelper<T> where T : unmanaged
         {
             private byte Dummy;
