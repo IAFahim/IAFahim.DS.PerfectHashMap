@@ -100,6 +100,17 @@ namespace IAFahim.DS.PerfectHashMap
                 if (!this.TryGetIndex(key, out index))
                 {
                     this.ThrowKeyNotPresent(key);
+                    return;
+                }
+
+                if (this.Values[index].Equals(this.NullValue))
+                {
+                    this.Keys[index] = key;
+                }
+                else if (!this.Keys[index].Equals(key))
+                {
+                    this.ThrowKeyNotPresent(key);
+                    return;
                 }
 
                 this.Values[index] = value;
@@ -127,7 +138,13 @@ namespace IAFahim.DS.PerfectHashMap
             }
 
             item = this.Values[index];
-            return !item.Equals(this.NullValue);
+            if (!item.Equals(this.NullValue) && this.Keys[index].Equals(key))
+            {
+                return true;
+            }
+
+            item = default;
+            return false;
         }
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
